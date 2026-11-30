@@ -75,6 +75,11 @@ async function authenticateM2MJwtLocal(jwksClient, jwtOptions, jwt, options) {
     payload,
     customClaims: untypedClaims
   } = await authenticateJwtLocal(jwksClient, jwtOptions, jwt, options);
+
+  // Session JWTs are signed with the same project keys as M2M tokens.
+  if (sessionClaim in untypedClaims) {
+    throw new _errors.ClientError("jwt_invalid", "JWT is not an M2M token");
+  }
   const {
     scope: scopeClaim,
     ...customClaims

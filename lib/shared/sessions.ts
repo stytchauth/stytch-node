@@ -129,6 +129,11 @@ export async function authenticateM2MJwtLocal(
     options
   );
 
+  // Session JWTs are signed with the same project keys as M2M tokens.
+  if (sessionClaim in untypedClaims) {
+    throw new ClientError("jwt_invalid", "JWT is not an M2M token");
+  }
+
   const { scope: scopeClaim, ...customClaims } = untypedClaims;
 
   const scope = scopeClaim as string;
