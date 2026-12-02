@@ -1022,6 +1022,9 @@ export class Sessions {
    * will be returned if both the signature and the underlying Session are still valid. See our
    * [How to use Stytch Session JWTs](https://stytch.com/docs/guides/sessions/using-jwts) guide for more
    * information.
+   *
+   * Note: Passing a `session_jwt` returns only a refreshed JWT. Passing a `session_token` returns both a new
+   * session token and a new JWT.
    * @param data {@link SessionsAuthenticateRequest}
    * @returns {@link SessionsAuthenticateResponse}
    * @async
