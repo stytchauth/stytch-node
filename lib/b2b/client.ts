@@ -21,6 +21,7 @@ import { SCIM } from "./scim";
 import { Sessions } from "./sessions";
 import { SSO } from "./sso";
 import { TOTPs } from "./totps";
+import { validatePath } from "../shared/paths";
 
 export class B2BClient extends BaseClient {
   protected jwtConfig: JwtConfig;
@@ -47,15 +48,15 @@ export class B2BClient extends BaseClient {
   constructor(config: ClientConfig) {
     super(config);
 
+    const jwksPath = `/v1/b2b/sessions/jwks/${config.project_id}`;
+    validatePath(jwksPath);
+
     this.jwtConfig = {
       // Only allow JWTs that were meant for this project.
       projectID: config.project_id,
       // Fetch the signature verification keys for this project as needed.
       jwks: jose.createRemoteJWKSet(
-        new URL(
-          `/v1/b2b/sessions/jwks/${config.project_id}`,
-          this.fetchConfig.baseURL
-        )
+        new URL(jwksPath, this.fetchConfig.baseURL)
       ),
       issuers: [
         `stytch.com/${config.project_id}`,

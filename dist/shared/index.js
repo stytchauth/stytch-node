@@ -5,7 +5,9 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.request = request;
 var _errors = require("./errors");
+var _paths = require("./paths");
 async function request(fetchConfig, requestConfig) {
+  (0, _paths.validatePath)(requestConfig.url);
   const baseURL = requestConfig.baseURLType == "FRAUD" ? fetchConfig.fraudBaseURL : fetchConfig.baseURL;
   const url = new URL(requestConfig.url, baseURL);
   if (requestConfig.params) {

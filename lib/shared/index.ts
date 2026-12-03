@@ -1,5 +1,6 @@
 import type { Dispatcher, BodyInit } from "undici";
 import { RequestError, StytchError, StytchErrorJSON } from "./errors";
+import { validatePath } from "./paths";
 
 export interface fetchConfig {
   baseURL: string;
@@ -23,6 +24,7 @@ export async function request<T>(
   fetchConfig: fetchConfig,
   requestConfig: requestConfig
 ): Promise<T> {
+  validatePath(requestConfig.url);
   const baseURL =
     requestConfig.baseURLType == "FRAUD"
       ? fetchConfig.fraudBaseURL

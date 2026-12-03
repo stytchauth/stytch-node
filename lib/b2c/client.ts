@@ -19,6 +19,7 @@ import { Sessions } from "./sessions";
 import { TOTPs } from "./totps";
 import { Users } from "./users";
 import { WebAuthn } from "./webauthn";
+import { validatePath } from "../shared/paths";
 
 export class Client extends BaseClient {
   protected jwtConfig: JwtConfig;
@@ -43,15 +44,15 @@ export class Client extends BaseClient {
   constructor(config: ClientConfig) {
     super(config);
 
+    const jwksPath = `/v1/sessions/jwks/${config.project_id}`;
+    validatePath(jwksPath);
+
     this.jwtConfig = {
       // Only allow JWTs that were meant for this project.
       projectID: config.project_id,
       // Fetch the signature verification keys for this project as needed.
       jwks: jose.createRemoteJWKSet(
-        new URL(
-          `/v1/sessions/jwks/${config.project_id}`,
-          this.fetchConfig.baseURL
-        )
+        new URL(jwksPath, this.fetchConfig.baseURL)
       ),
       issuers: [
         `stytch.com/${config.project_id}`,

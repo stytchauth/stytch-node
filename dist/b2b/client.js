@@ -27,15 +27,18 @@ var _scim = require("./scim");
 var _sessions2 = require("./sessions");
 var _sso = require("./sso");
 var _totps = require("./totps");
+var _paths = require("../shared/paths");
 function _interopRequireWildcard(e, t) { if ("function" == typeof WeakMap) var r = new WeakMap(), n = new WeakMap(); return (_interopRequireWildcard = function (e, t) { if (!t && e && e.__esModule) return e; var o, i, f = { __proto__: null, default: e }; if (null === e || "object" != typeof e && "function" != typeof e) return f; if (o = t ? n : r) { if (o.has(e)) return o.get(e); o.set(e, f); } for (const t in e) "default" !== t && {}.hasOwnProperty.call(e, t) && ((i = (o = Object.defineProperty) && Object.getOwnPropertyDescriptor(e, t)) && (i.get || i.set) ? o(f, t, i) : f[t] = e[t]); return f; })(e, t); }
 class B2BClient extends _client.BaseClient {
   constructor(config) {
     super(config);
+    const jwksPath = `/v1/b2b/sessions/jwks/${config.project_id}`;
+    (0, _paths.validatePath)(jwksPath);
     this.jwtConfig = {
       // Only allow JWTs that were meant for this project.
       projectID: config.project_id,
       // Fetch the signature verification keys for this project as needed.
-      jwks: jose.createRemoteJWKSet(new URL(`/v1/b2b/sessions/jwks/${config.project_id}`, this.fetchConfig.baseURL)),
+      jwks: jose.createRemoteJWKSet(new URL(jwksPath, this.fetchConfig.baseURL)),
       issuers: [`stytch.com/${config.project_id}`, (0, _sessions.trimTrailingSlash)(this.fetchConfig.baseURL)]
     };
     const policyCache = new _rbac_local.PolicyCache(new _rbac.RBAC(this.fetchConfig));
