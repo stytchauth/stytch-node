@@ -186,6 +186,32 @@ describe("m2m.authenticateToken", () => {
     ).rejects.toThrow(/unexpected "iss" claim value/);
   });
 
+  it("rejects session JWTs even when they carry a scope claim", async () => {
+    const nowEpoch = Math.floor(+new Date() / 1000);
+    const sessionJwt = await new jose.SignJWT({
+      sub: CLIENT_ID,
+      scope: "read:users read:books write:penguins",
+      "https://stytch.com/session": { id: "session-test-123" },
+    })
+      .setProtectedHeader({
+        alg: "RS256",
+        kid: "key0",
+        typ: "JWT",
+      })
+      .setIssuedAt(nowEpoch)
+      .setNotBefore(nowEpoch)
+      .setExpirationTime(nowEpoch + 60 * 60)
+      .setIssuer(`stytch.com/${PROJECT_ID}`)
+      .setAudience([PROJECT_ID])
+      .sign(privateKey);
+
+    await expect(() =>
+      m2m.authenticateToken({
+        access_token: sessionJwt,
+      })
+    ).rejects.toThrow(/jwt_invalid/);
+  });
+
   it("works with baseURL issuer", async () => {
     // Create a JWT with baseURL as issuer
     const validIssuerJWT = await new jose.SignJWT({
