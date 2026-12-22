@@ -12,7 +12,7 @@ global.fetch = fetchMock;
 
 beforeEach(() => {
   jest.resetAllMocks();
-  fetchMock.mockResolvedValue({ json: async () => ({}), status: 200 });
+  fetchMock.mockResolvedValue({ text: async () => "{}", status: 200 });
 });
 
 const rejected = [

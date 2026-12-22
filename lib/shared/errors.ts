@@ -46,10 +46,18 @@ export class StytchError extends Error {
 
 export class RequestError extends Error {
   request: requestConfig;
+  status_code?: number;
+  response_body?: string;
 
-  constructor(message: string, request: requestConfig) {
+  constructor(
+    message: string,
+    request: requestConfig,
+    response?: { status_code: number; body: string }
+  ) {
     super(message);
     this.request = request;
+    this.status_code = response?.status_code;
+    this.response_body = response?.body;
   }
 }
 

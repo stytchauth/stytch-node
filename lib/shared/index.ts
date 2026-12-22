@@ -20,6 +20,8 @@ export type requestConfig = {
   baseURLType?: "AUTH" | "FRAUD";
 };
 
+const MAX_ERROR_BODY_LENGTH = 4096;
+
 export async function request<T>(
   fetchConfig: fetchConfig,
   requestConfig: requestConfig
@@ -60,14 +62,19 @@ export async function request<T>(
     throw new RequestError(err.message, requestConfig);
   }
 
+  const responseText = await response.text();
   let responseJSON;
   try {
-    responseJSON = await response.json();
+    responseJSON = JSON.parse(responseText);
   } catch (e) {
     const err = e as Error;
     throw new RequestError(
-      `Unable to parse JSON response from server: ${err.message}`,
-      requestConfig
+      `Unable to parse JSON response from server (HTTP ${response.status}): ${err.message}`,
+      requestConfig,
+      {
+        status_code: response.status,
+        body: responseText.slice(0, MAX_ERROR_BODY_LENGTH),
+      }
     );
   }
 
