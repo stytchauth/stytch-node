@@ -582,7 +582,7 @@ describe("sessions.authenticateJwtLocal", () => {
     await expect(promise).rejects.toThrow(ClientError);
     await expect(promise).rejects.toHaveProperty("code", "jwt_invalid");
     // This is part of the unstructured error message and comes directly from jose.
-    await expect(promise).rejects.toThrow(/Unsupported "alg" value/);
+    await expect(promise).rejects.toThrow(/"alg" .* not allowed/);
   });
 
   test("extract custom claims", async () => {

@@ -1,5 +1,6 @@
 import * as jose from "jose";
 import { ClientError } from "./errors";
+import { verifyJwt } from "./jwt";
 
 const sessionClaim = "https://stytch.com/session";
 
@@ -62,14 +63,13 @@ export async function authenticateJwtLocal(
 
   let payload;
   try {
-    const token = await jose.jwtVerify(jwt, jwksClient, {
+    payload = await verifyJwt(jwt, jwksClient, {
       ...jwtOptions,
       clockTolerance: options?.clock_tolerance_seconds,
       currentDate: now,
-      // Don't pass maxTokenAge directly to jwtVerify because it interprets zero as "infinity".
+      // Don't pass maxTokenAge directly to verifyJwt because it interprets zero as "infinity".
       // We want zero to mean "every token is stale" and force remote verification.
     });
-    payload = token.payload;
   } catch (err) {
     throw new ClientError("jwt_invalid", "Could not verify JWT", err);
   }

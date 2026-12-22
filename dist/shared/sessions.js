@@ -7,9 +7,8 @@ exports.authenticateJwtLocal = authenticateJwtLocal;
 exports.authenticateM2MJwtLocal = authenticateM2MJwtLocal;
 exports.authenticateSessionJwtLocal = authenticateSessionJwtLocal;
 exports.trimTrailingSlash = trimTrailingSlash;
-var jose = _interopRequireWildcard(require("jose"));
 var _errors = require("./errors");
-function _interopRequireWildcard(e, t) { if ("function" == typeof WeakMap) var r = new WeakMap(), n = new WeakMap(); return (_interopRequireWildcard = function (e, t) { if (!t && e && e.__esModule) return e; var o, i, f = { __proto__: null, default: e }; if (null === e || "object" != typeof e && "function" != typeof e) return f; if (o = t ? n : r) { if (o.has(e)) return o.get(e); o.set(e, f); } for (const t in e) "default" !== t && {}.hasOwnProperty.call(e, t) && ((i = (o = Object.defineProperty) && Object.getOwnPropertyDescriptor(e, t)) && (i.get || i.set) ? o(f, t, i) : f[t] = e[t]); return f; })(e, t); }
+var _jwt = require("./jwt");
 const sessionClaim = "https://stytch.com/session";
 // We expect issuers with no trailing slash at the end but store the base URL with one.
 // We use this function to normalize this difference.
@@ -26,15 +25,13 @@ async function authenticateJwtLocal(jwksClient, jwtOptions, jwt, options) {
   const now = options?.current_date || new Date();
   let payload;
   try {
-    const token = await jose.jwtVerify(jwt, jwksClient, {
+    payload = await (0, _jwt.verifyJwt)(jwt, jwksClient, {
       ...jwtOptions,
       clockTolerance: options?.clock_tolerance_seconds,
       currentDate: now
-      // Don't pass maxTokenAge directly to jwtVerify because it interprets zero as "infinity".
+      // Don't pass maxTokenAge directly to verifyJwt because it interprets zero as "infinity".
       // We want zero to mean "every token is stale" and force remote verification.
     });
-
-    payload = token.payload;
   } catch (err) {
     throw new _errors.ClientError("jwt_invalid", "Could not verify JWT", err);
   }
