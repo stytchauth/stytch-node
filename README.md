@@ -132,9 +132,11 @@ client.magicLinks
 
 ## Verifying JWTs locally
 
-Local JWT verification (`sessions.authenticateJwtLocal`, `m2m.authenticateToken`, `idp.introspectTokenLocal`, and the like) accepts tokens signed with RS256 or ML-DSA-44. The client fetches your project's public keys and caches them, and no setup is needed for either algorithm.
+Local JWT verification (`m2m.authenticateToken`, `idp.introspectTokenLocal`, `sessions.authenticateJwtLocal`, and the like) accepts tokens signed with RS256 or ML-DSA-44. The client fetches your project's public keys and caches them, and no SDK setup is needed.
 
-ML-DSA-44 signatures are verified in JavaScript with [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum), so they work on every supported version of Node.
+ML-DSA-44 applies to M2M and Connected Apps access tokens. Session JWTs are signed with RS256.
+
+ML-DSA-44 signatures are verified in JavaScript with [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum), so they work on every supported version of Node. That verification runs synchronously and is slower than RS256.
 
 ## TypeScript support
 

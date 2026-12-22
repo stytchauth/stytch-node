@@ -115,8 +115,15 @@ test("rejects an ML-DSA-44 token with a crit header", async () => {
   await expect(verifyJwt(token, jwks, jwtOptions)).rejects.toThrow(/crit/);
 });
 
-test("rejects an ML-DSA-44 token with no kid", async () => {
-  const token = await sign("ML-DSA-44", claims(), { kid: undefined });
+test.each([
+  ["missing", undefined],
+  ["not a string", 5],
+])("rejects an ML-DSA-44 token whose kid is %s", async (_, kid) => {
+  // Publish the same key under the token's kid, so that only the kid check can reject it.
+  server.keys = fixtures.jwks.keys.map((key) =>
+    key.kid === AKP_KID ? { ...key, kid } : key
+  );
+  const token = await sign("ML-DSA-44", claims(), { kid });
   await expect(verifyJwt(token, jwks, jwtOptions)).rejects.toThrow(
     /no applicable key/
   );
@@ -281,7 +288,7 @@ test("an AKP key for another alg is not used", async () => {
   ).rejects.toThrow(/no applicable key/);
 });
 
-describe.each(["jwks", "reload", "fresh", "coolingDown"])(
+describe.each(["jwks", "fresh"])(
   "when jose's key set has no %s property",
   (missing) => {
     // Copies the key set function without one of its properties.
@@ -290,7 +297,7 @@ describe.each(["jwks", "reload", "fresh", "coolingDown"])(
       delete (descriptors as Record<string, unknown>)[missing];
       const getKey: jose.JWTVerifyGetKey = (header, token) =>
         jwks(header, token);
-      for (const name of ["jwks", "reload", "fresh", "coolingDown"]) {
+      for (const name of ["jwks", "fresh"]) {
         const descriptor = (descriptors as PropertyDescriptorMap)[name];
         if (descriptor) {
           Object.defineProperty(getKey, name, descriptor);
@@ -391,7 +398,7 @@ describe.each(ALGS)("every local verification method with %s", (alg) => {
       ).resolves.toMatchObject({ client_id: "subject-test" });
       await expect(
         m2m.authenticateToken({ access_token, required_scopes: ["admin"] })
-      ).rejects.toThrow(/missing_scopes|scope/i);
+      ).rejects.toMatchObject({ code: "missing_scopes" });
     }
   });
 

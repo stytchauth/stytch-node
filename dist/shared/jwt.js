@@ -68,24 +68,37 @@ async function verifyMLDSA44Jwt(jwt, jwksClient, options) {
 }
 
 /**
- * Finds an ML-DSA-44 public key by kid in jose's JWKS cache, refreshing the cache on the same terms
- * as jose does for RS256: when it is stale, or for an unknown kid once the cooldown has passed.
+ * Finds an ML-DSA-44 public key by kid in jose's JWKS cache.
  *
- * jose cannot import AKP keys, but its remote key set keeps the raw JWKS. The properties used to
- * read and refresh it are in jose's types but not its documentation, so this is the only place
- * that uses them, and it checks that they exist.
+ * jose cannot import AKP keys, but its remote key set keeps the raw JWKS. The jwks and fresh
+ * properties used to read it are in jose's types but not its documentation, so this is the only
+ * place that uses them, and it checks that they exist.
  */
 async function findMLDSA44Key(jwksClient, kid) {
+  if (typeof kid !== "string") {
+    throw new jose.errors.JWKSNoMatchingKey();
+  }
   const keySet = jwksClient;
-  if (typeof keySet.jwks !== "function" || typeof keySet.reload !== "function" || typeof keySet.fresh !== "boolean" || typeof keySet.coolingDown !== "boolean") {
+  if (typeof keySet.jwks !== "function" || typeof keySet.fresh !== "boolean") {
     throw new Error("ML-DSA-44 verification is not supported by the installed version of jose");
   }
-  if (!keySet.jwks() || !keySet.fresh) {
-    await keySet.reload();
-  }
-  let key = selectMLDSA44Key(keySet.jwks(), kid);
-  if (!key && !keySet.coolingDown) {
-    await keySet.reload();
+  let key = keySet.fresh ? selectMLDSA44Key(keySet.jwks(), kid) : undefined;
+  if (!key) {
+    // Looking up any kid makes jose refresh its cache when a refresh is due. jose rejects the
+    // ML-DSA-44 alg before it gets that far, so this asks for an RS256 key and ignores the result.
+    try {
+      await jwksClient({
+        alg: "RS256",
+        kid
+      }, {
+        payload: "",
+        signature: ""
+      });
+    } catch (err) {
+      if (!(err instanceof jose.errors.JWKSNoMatchingKey)) {
+        throw err;
+      }
+    }
     key = selectMLDSA44Key(keySet.jwks(), kid);
   }
   if (!key) {
@@ -94,9 +107,6 @@ async function findMLDSA44Key(jwksClient, kid) {
   return key;
 }
 function selectMLDSA44Key(jwks, kid) {
-  if (typeof kid !== "string") {
-    return undefined;
-  }
   const keys = jwks?.keys ?? [];
   for (const jwk of keys) {
     if (jwk.kty === "AKP" && jwk.alg === MLDSA44 && jwk.kid === kid) {
@@ -109,8 +119,7 @@ function selectMLDSA44Key(jwks, kid) {
   return undefined;
 }
 
-// Returns undefined for a malformed key. The API serves an empty "pub" to projects that do not
-// have ML-DSA-44 signing.
+// Returns undefined for a malformed key, so that it is treated as missing.
 function decodePublicKey(pub) {
   if (typeof pub !== "string") {
     return undefined;
