@@ -25,9 +25,11 @@ class StytchError extends Error {
 }
 exports.StytchError = StytchError;
 class RequestError extends Error {
-  constructor(message, request) {
+  constructor(message, request, response) {
     super(message);
     this.request = request;
+    this.status_code = response?.status_code;
+    this.response_body = response?.body;
   }
 }
 exports.RequestError = RequestError;

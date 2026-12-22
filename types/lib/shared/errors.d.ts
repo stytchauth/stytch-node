@@ -25,7 +25,12 @@ export declare class StytchError extends Error {
 }
 export declare class RequestError extends Error {
     request: requestConfig;
-    constructor(message: string, request: requestConfig);
+    status_code?: number;
+    response_body?: string;
+    constructor(message: string, request: requestConfig, response?: {
+        status_code: number;
+        body: string;
+    });
 }
 export declare class ClientError extends Error {
     code: string;

@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
 exports.request = request;
 var _errors = require("./errors");
 var _paths = require("./paths");
+const MAX_ERROR_BODY_LENGTH = 4096;
 async function request(fetchConfig, requestConfig) {
   (0, _paths.validatePath)(requestConfig.url);
   const baseURL = requestConfig.baseURLType == "FRAUD" ? fetchConfig.fraudBaseURL : fetchConfig.baseURL;
@@ -37,12 +38,16 @@ async function request(fetchConfig, requestConfig) {
     const err = e;
     throw new _errors.RequestError(err.message, requestConfig);
   }
+  const responseText = await response.text();
   let responseJSON;
   try {
-    responseJSON = await response.json();
+    responseJSON = JSON.parse(responseText);
   } catch (e) {
     const err = e;
-    throw new _errors.RequestError(`Unable to parse JSON response from server: ${err.message}`, requestConfig);
+    throw new _errors.RequestError(`Unable to parse JSON response from server (HTTP ${response.status}): ${err.message}`, requestConfig, {
+      status_code: response.status,
+      body: responseText.slice(0, MAX_ERROR_BODY_LENGTH)
+    });
   }
   if (response.status >= 400) {
     throw new _errors.StytchError(responseJSON);
