@@ -15,6 +15,7 @@ import { JwtConfig } from "../shared/sessions";
 import { performScopeAuthorizationCheck } from "./rbac_local";
 import { request } from "../shared";
 import { SessionsAuthorizationCheck } from "./sessions";
+import { verifyJwt } from "../shared/jwt";
 
 export interface IDPScopeResult {
   // The name of the scope.
@@ -106,6 +107,7 @@ export class IDP {
   // ADDIMPORT: import { request } from "../shared";
   // ADDIMPORT: import { ClientError } from "../shared/errors";
   // ADDIMPORT: import { performScopeAuthorizationCheck } from "./rbac_local";
+  // ADDIMPORT: import { verifyJwt } from "../shared/jwt";
   async introspectTokenNetwork(
     data: IntrospectTokenRequest,
     options?: {
@@ -197,12 +199,11 @@ export class IDP {
     const now = options?.current_date || new Date();
     let payload;
     try {
-      const token = await jose.jwtVerify(tokenJWT, this.jwksClient, {
+      payload = await verifyJwt(tokenJWT, this.jwksClient, {
         ...this.jwtOptions,
         clockTolerance: options?.clock_tolerance_seconds,
         currentDate: now,
       });
-      payload = token.payload;
     } catch (err) {
       throw new ClientError("jwt_invalid", "Could not verify JWT", err);
     }

@@ -130,6 +130,12 @@ client.magicLinks
   .catch((err) => console.error(err));
 ```
 
+## Verifying JWTs locally
+
+Local JWT verification (`sessions.authenticateJwtLocal`, `m2m.authenticateToken`, `idp.introspectTokenLocal`, and the like) accepts tokens signed with RS256 or ML-DSA-44. The client fetches your project's public keys and caches them, and no setup is needed for either algorithm.
+
+ML-DSA-44 signatures are verified in JavaScript with [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum), so they work on every supported version of Node.
+
 ## TypeScript support
 
 This package includes TypeScript declarations for the Stytch API.
