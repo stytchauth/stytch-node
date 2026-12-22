@@ -25,6 +25,10 @@ class StytchError extends Error {
 }
 exports.StytchError = StytchError;
 class RequestError extends Error {
+  /** Set only when a response arrived but could not be read or parsed as JSON. */
+
+  /** Set only when a response arrived but could not be parsed as JSON. */
+
   constructor(message, request, response) {
     super(message);
     this.request = request;

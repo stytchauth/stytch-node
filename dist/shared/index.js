@@ -38,7 +38,15 @@ async function request(fetchConfig, requestConfig) {
     const err = e;
     throw new _errors.RequestError(err.message, requestConfig);
   }
-  const responseText = await response.text();
+  let responseText;
+  try {
+    responseText = await response.text();
+  } catch (e) {
+    const err = e;
+    throw new _errors.RequestError(`Unable to read response from server (HTTP ${response.status}): ${err.message}`, requestConfig, {
+      status_code: response.status
+    });
+  }
   let responseJSON;
   try {
     responseJSON = JSON.parse(responseText);

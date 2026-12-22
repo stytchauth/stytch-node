@@ -62,7 +62,18 @@ export async function request<T>(
     throw new RequestError(err.message, requestConfig);
   }
 
-  const responseText = await response.text();
+  let responseText: string;
+  try {
+    responseText = await response.text();
+  } catch (e) {
+    const err = e as Error;
+    throw new RequestError(
+      `Unable to read response from server (HTTP ${response.status}): ${err.message}`,
+      requestConfig,
+      { status_code: response.status }
+    );
+  }
+
   let responseJSON;
   try {
     responseJSON = JSON.parse(responseText);

@@ -222,6 +222,26 @@ describe("request", () => {
     expect(err.response_body).toHaveLength(4096);
   });
 
+  test("failure while reading the body throws RequestError with status", async () => {
+    fetchMock.mockResolvedValueOnce({
+      text: async () => {
+        throw new TypeError("terminated");
+      },
+      status: 502,
+    });
+
+    const err = await request(MOCK_FETCH_CONFIG, {
+      url: "http://localhost:8000/hello",
+      method: "GET",
+    }).catch((e) => e);
+
+    expect(err).toBeInstanceOf(RequestError);
+    expect(err.status_code).toBe(502);
+    expect(err.response_body).toBeUndefined();
+    expect(err.message).toContain("HTTP 502");
+    expect(err.message).toContain("terminated");
+  });
+
   test("network failure leaves status_code undefined", async () => {
     fetchMock.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
 
