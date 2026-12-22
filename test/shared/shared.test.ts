@@ -1,4 +1,5 @@
 import { request } from "../../lib/shared";
+import { RequestError } from "../../lib/shared/errors";
 import { MOCK_FETCH_CONFIG } from "../helpers";
 
 const fetchMock = jest.fn();
@@ -11,7 +12,14 @@ beforeEach(() => {
 
 const mockResponse = (data: unknown, statusCode: number) => {
   fetchMock.mockResolvedValueOnce({
-    json: async () => data,
+    text: async () => JSON.stringify(data),
+    status: statusCode,
+  });
+};
+
+const mockTextResponse = (body: string, statusCode: number) => {
+  fetchMock.mockResolvedValueOnce({
+    text: async () => body,
     status: statusCode,
   });
 };
@@ -184,5 +192,66 @@ describe("request", () => {
         url: "bigint",
       });
     });
+  });
+
+  test("non-JSON response throws RequestError with status and body", async () => {
+    const html = "<html><body><h1>403 Forbidden</h1></body></html>";
+    mockTextResponse(html, 403);
+
+    const err = await request(MOCK_FETCH_CONFIG, {
+      url: "http://localhost:8000/hello",
+      method: "GET",
+    }).catch((e) => e);
+
+    expect(err).toBeInstanceOf(RequestError);
+    expect(err.status_code).toBe(403);
+    expect(err.response_body).toBe(html);
+    expect(err.message).toContain("HTTP 403");
+    expect(err.message).not.toContain(html);
+  });
+
+  test("non-JSON response body is truncated on the error", async () => {
+    mockTextResponse("x".repeat(10_000), 502);
+
+    const err = await request(MOCK_FETCH_CONFIG, {
+      url: "http://localhost:8000/hello",
+      method: "GET",
+    }).catch((e) => e);
+
+    expect(err.status_code).toBe(502);
+    expect(err.response_body).toHaveLength(4096);
+  });
+
+  test("failure while reading the body throws RequestError with status", async () => {
+    fetchMock.mockResolvedValueOnce({
+      text: async () => {
+        throw new TypeError("terminated");
+      },
+      status: 502,
+    });
+
+    const err = await request(MOCK_FETCH_CONFIG, {
+      url: "http://localhost:8000/hello",
+      method: "GET",
+    }).catch((e) => e);
+
+    expect(err).toBeInstanceOf(RequestError);
+    expect(err.status_code).toBe(502);
+    expect(err.response_body).toBeUndefined();
+    expect(err.message).toContain("HTTP 502");
+    expect(err.message).toContain("terminated");
+  });
+
+  test("network failure leaves status_code undefined", async () => {
+    fetchMock.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
+
+    const err = await request(MOCK_FETCH_CONFIG, {
+      url: "http://localhost:8000/hello",
+      method: "GET",
+    }).catch((e) => e);
+
+    expect(err).toBeInstanceOf(RequestError);
+    expect(err.status_code).toBeUndefined();
+    expect(err.response_body).toBeUndefined();
   });
 });

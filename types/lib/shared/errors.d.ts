@@ -25,7 +25,14 @@ export declare class StytchError extends Error {
 }
 export declare class RequestError extends Error {
     request: requestConfig;
-    constructor(message: string, request: requestConfig);
+    /** Set only when a response arrived but could not be read or parsed as JSON. */
+    status_code?: number;
+    /** Set only when a response arrived but could not be parsed as JSON. */
+    response_body?: string;
+    constructor(message: string, request: requestConfig, response?: {
+        status_code: number;
+        body?: string;
+    });
 }
 export declare class ClientError extends Error {
     code: string;
